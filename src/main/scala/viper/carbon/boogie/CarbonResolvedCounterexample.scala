@@ -1012,9 +1012,18 @@ object CarbonRawCounterexample {
     * (e.g. the Viper function `foo` becomes the Boogie name `foo` or `foo_1`), so model entries must
     * be looked up via this map rather than by the raw Viper name. Only one Boogie name per Viper
     * name occurs in a given model, so the inversion is unambiguous.
+    * Additionally, Boogie itself may rename a global name that clashes with one of its internal names
+    * by appending "@@" and a number (e.g. the field `x` appears as `x@@8` in the model), so that
+    * suffix is stripped before looking the name up.
     */
   def viperToBoogieNames(model: Model): Map[String, String] =
-    model.entries.keys.flatMap(k => PrettyPrinter.backMap.get(k).map(_ -> k)).toMap
+    model.entries.keys.flatMap(k => {
+      val boogieName = k.indexOf("@@") match {
+        case -1 => k
+        case i => k.substring(0, i)
+      }
+      PrettyPrinter.backMap.get(boogieName).map(_ -> k)
+    }).toMap
 
   def getAllFunctions(model: Model, program: ast.Program, heapInstances: Seq[(String, String)]): Seq[BasicFunctionEntry] = {
     val funcs = program.collect {
